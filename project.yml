@@ -1,0 +1,24 @@
+name: TalkTimer
+options:
+  deploymentTarget:
+    iOS: '16.0'
+targets:
+  TalkTimer:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.talktimer.personal
+        TARGETED_DEVICE_FAMILY: '1,2'
+        SWIFT_VERSION: '5.0'
+        MARKETING_VERSION: '0.1'
+        CURRENT_PROJECT_VERSION: '1'
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Talk Timer
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
