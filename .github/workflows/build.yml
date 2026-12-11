@@ -8,6 +8,8 @@ jobs:
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
+      - name: Apply V0.3 upgrade to V0.2 source
+        run: python3 upgrade_v03.py
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -20,10 +22,10 @@ jobs:
           mkdir -p package/Payload
           cp -R build/Build/Products/Release-iphoneos/TalkTimer.app package/Payload/
           cd package
-          zip -qr TalkTimer-V0.2.ipa Payload
-          unzip -t TalkTimer-V0.2.ipa
+          zip -qr TalkTimer-V0.3.ipa Payload
+          unzip -t TalkTimer-V0.3.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: TalkTimer-V0.2-IPA
-          path: package/TalkTimer-V0.2.ipa
+          name: TalkTimer-V0.3-IPA
+          path: package/TalkTimer-V0.3.ipa
           if-no-files-found: error
