@@ -94,3 +94,53 @@ final class TimerModel: NSObject, ObservableObject, AVPictureInPictureSampleBuff
             UIGraphicsPopContext()
         }
         CVPixelBufferUnlockBaseAddress(pixel, [])
+        var format: CMVideoFormatDescription?
+        guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: pixel, formatDescriptionOut: &format) == noErr, let format = format else { return }
+        var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: 4), presentationTimeStamp: timebase.map { CMTimebaseGetTime($0) } ?? .zero, decodeTimeStamp: .invalid)
+        var sample: CMSampleBuffer?
+        if CMSampleBufferCreateReadyWithImageBuffer(allocator: kCFAllocatorDefault, imageBuffer: pixel, formatDescription: format, sampleTiming: &timing, sampleBufferOut: &sample) == noErr, let sample = sample { layer.enqueue(sample) }
+    }
+    func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController, setPlaying playing: Bool) { DispatchQueue.main.async { self.setRunning(playing) } }
+    func pictureInPictureControllerTimeRangeForPlayback(_ pictureInPictureController: AVPictureInPictureController) -> CMTimeRange { CMTimeRange(start: .negativeInfinity, duration: .positiveInfinity) }
+    func pictureInPictureControllerIsPlaybackPaused(_ pictureInPictureController: AVPictureInPictureController) -> Bool { !running }
+    func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController, didTransitionToRenderSize newRenderSize: CMVideoDimensions) {}
+    func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController, skipByInterval skipInterval: CMTime, completion: @escaping () -> Void) { completion() }
+    func pictureInPictureController(_ pictureInPictureController: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) { status = error.localizedDescription }
+}
+final class PreviewView: UIView {
+    var videoLayer: AVSampleBufferDisplayLayer?
+    override func layoutSubviews() { super.layoutSubviews(); videoLayer?.frame = bounds }
+}
+struct VideoPreview: UIViewRepresentable {
+    let model: TimerModel
+    func makeUIView(context: Context) -> PreviewView { let v = PreviewView(); v.videoLayer = model.layer; v.layer.addSublayer(model.layer); return v }
+    func updateUIView(_ uiView: PreviewView, context: Context) {}
+}
+@main struct TalkTimerApp: App {
+    @StateObject private var model = TimerModel()
+    var body: some Scene { WindowGroup { ContentView(model: model) } }
+}
+struct ContentView: View {
+    @ObservedObject var model: TimerModel
+    var body: some View {
+        ScrollView { VStack(spacing: 24) {
+            Text("Talk Timer").font(.largeTitle.bold())
+            Picker("Mode", selection: $model.countdown) { Text("Countdown").tag(true); Text("Count up").tag(false) }.pickerStyle(.segmented).disabled(model.running)
+            VideoPreview(model: model).aspectRatio(16/9, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 20))
+            if !model.countdown { Toggle("Unlimited stopwatch", isOn: $model.unlimited).disabled(model.running) }
+            if model.countdown || !model.unlimited {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 12) {
+                    ForEach([3,5,10,15,30,45], id: \.self) { m in Button("\(m) min") { model.target = m }.buttonStyle(.borderedProminent).tint(model.target == m ? .green : .gray) }
+                }.disabled(model.running)
+                Stepper("Target: \(model.target) minutes", value: $model.target, in: 1...180).disabled(model.running)
+            }
+            HStack(spacing: 30) {
+                Button { model.reset() } label: { Label("Reset", systemImage: "arrow.counterclockwise") }.buttonStyle(.bordered)
+                Button { model.toggle() } label: { Label(model.running ? "Pause" : "Start", systemImage: model.running ? "pause.fill" : "play.fill") }.buttonStyle(.borderedProminent).tint(.green)
+            }.font(.title2)
+            Button { model.float() } label: { Label("Open floating timer", systemImage: "pip.enter") }.buttonStyle(.borderedProminent).disabled(!model.possible).font(.title3)
+            Text(model.status).font(.footnote).foregroundStyle(.secondary)
+            Text("Silent • V0.1 prototype").font(.footnote).foregroundStyle(.secondary)
+        }.padding(28).frame(maxWidth: 600).frame(maxWidth: .infinity) }.preferredColorScheme(.dark).onAppear { model.prepare() }
+    }
+}
