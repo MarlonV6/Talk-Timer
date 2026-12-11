@@ -12,8 +12,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.talktimer.personal
         TARGETED_DEVICE_FAMILY: '1,2'
         SWIFT_VERSION: '5.0'
-        MARKETING_VERSION: '0.1'
-        CURRENT_PROJECT_VERSION: '1'
+        MARKETING_VERSION: '0.2'
+        CURRENT_PROJECT_VERSION: '2'
     info:
       path: Info.plist
       properties:
