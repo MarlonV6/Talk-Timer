@@ -21,10 +21,10 @@ jobs:
           mkdir -p package/Payload
           cp -R build/Build/Products/Release-iphoneos/TalkTimer.app package/Payload/
           cd package
-          zip -qr TalkTimer-V0.1.ipa Payload
-          unzip -t TalkTimer-V0.1.ipa
+          zip -qr TalkTimer-V0.12ipa Payload
+          unzip -t TalkTimer-V0.2.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: TalkTimer-V0.1-IPA
-          path: package/TalkTimer-V0.1.ipa
+          name: TalkTimer-V0.2-IPA
+          path: package/TalkTimer-V0.2.ipa
           if-no-files-found: error
