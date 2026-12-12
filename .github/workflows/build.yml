@@ -28,6 +28,8 @@ jobs:
         run: python3 upgrade_v057.py
       - name: Apply R0.1 background reset experiment
         run: python3 upgrade_r01.py
+      - name: Apply V0.6.0 background toggle
+        run: python3 upgrade_v060.py
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -40,10 +42,10 @@ jobs:
           mkdir -p package/Payload
           cp -R build/Build/Products/Release-iphoneos/TalkTimer.app package/Payload/
           cd package
-          zip -qr TalkTimer-R0.1.ipa Payload
-          unzip -t TalkTimer-R0.1.ipa
+          zip -qr TalkTimer-V0.6.0.ipa Payload
+          unzip -t TalkTimer-V0.6.0.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: TalkTimer-R0.1-IPA
-          path: package/TalkTimer-R0.1.ipa
+          name: TalkTimer-V0.6.0-IPA
+          path: package/TalkTimer-V0.6.0.ipa
           if-no-files-found: error
