@@ -58,7 +58,7 @@ change('''    private var compactInterface: some View {
             HStack {
                 Button { model.reset() } label: { Image(systemName: "arrow.counterclockwise") }.accessibilityLabel("Reset").buttonStyle(.bordered)
                 Button { model.toggle() } label: { Label(model.running ? "Pause" : (model.elapsed > 0 ? "Resume" : "Start"), systemImage: model.running ? "pause.fill" : "play.fill") }.buttonStyle(.borderedProminent).tint(.green)
-                Button { model.float() } label: { Image(systemName: "pip.enter") }.accessibilityLabel("Open floating timer").buttonStyle(.bordered).disabled(!model.possible || model.floatingActive)
+                Button { model.float() } label: { Image(systemName: "pip.enter") }.accessibilityLabel("Open floating timer").buttonStyle(.bordered).disabled(!model.canOpenFloating || model.floatingActive)
             }
             DisclosureGroup("Timer setup") {
                 Picker("Mode", selection: $model.countdown) { Text("Countdown").tag(true); Text("Count up").tag(false) }.pickerStyle(.segmented).disabled(model.running)
@@ -106,7 +106,7 @@ change('''    private var compactInterface: some View {
                             if model.floatingActive { model.closeFloatingIntentionally() }
                             else { model.float() }
                         }
-                        .disabled(!model.floatingActive && !model.possible)
+                        .disabled(!model.floatingActive && !model.canOpenFloating)
                     }
                     .frame(width: 44)
                 }.padding(6)
