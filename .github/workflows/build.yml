@@ -42,6 +42,34 @@ jobs:
         run: python3 upgrade_v065.py
       - name: Apply V0.6.6 floating launch shortcut
         run: python3 upgrade_v066.py
+      - name: Select Xcode with iOS 27 SDK
+        run: |
+          set -e
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)"
+          if [[ "${sdk%%.*}" =~ ^[0-9]+$ ]] && [ "${sdk%%.*}" -ge 27 ]; then
+            xcodebuild -version
+          else
+            found=""
+            for candidate in /Applications/Xcode*.app; do
+              dev="$candidate/Contents/Developer"
+              sdk="$(DEVELOPER_DIR="$dev" xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)"
+              if [[ "${sdk%%.*}" =~ ^[0-9]+$ ]] && [ "${sdk%%.*}" -ge 27 ]; then
+                found="$dev"
+                break
+              fi
+            done
+            if [ -z "$found" ]; then
+              echo "::error::An iOS 27 or newer SDK is required for native controls. Keep V0.6.6 until a compatible runner is available."
+              exit 1
+            fi
+            echo "DEVELOPER_DIR=$found" >> "$GITHUB_ENV"
+            DEVELOPER_DIR="$found" xcodebuild -version
+          fi
+      - name: Apply V0.6.7 native controls
+        run: |
+          python3 -m venv /tmp/talktimer-v067
+          /tmp/talktimer-v067/bin/python -m pip install PyYAML==6.0.3
+          /tmp/talktimer-v067/bin/python upgrade_v067.py
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -53,11 +81,24 @@ jobs:
         run: |
           mkdir -p package/Payload
           cp -R build/Build/Products/Release-iphoneos/TalkTimer.app package/Payload/
+          test -d package/Payload/TalkTimer.app/PlugIns/TalkTimerControls.appex
+          python3 - <<'CHECK'
+          from pathlib import Path
+          import plistlib
+          app = Path("package/Payload/TalkTimer.app")
+          main = plistlib.loads((app/"Info.plist").read_bytes())
+          ext = plistlib.loads((app/"PlugIns/TalkTimerControls.appex/Info.plist").read_bytes())
+          assert ext["CFBundleIdentifier"].startswith(main["CFBundleIdentifier"] + ".")
+          assert ext["CFBundleVersion"] == main["CFBundleVersion"]
+          assert ext["CFBundleShortVersionString"] == main["CFBundleShortVersionString"]
+          assert ext["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.widgetkit-extension"
+          print("Native control extension embedded and metadata verified")
+          CHECK
           cd package
-          zip -qr TalkTimer-V0.6.6.ipa Payload
-          unzip -t TalkTimer-V0.6.6.ipa
+          zip -qr TalkTimer-V0.6.7.ipa Payload
+          unzip -t TalkTimer-V0.6.7.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: TalkTimer-V0.6.6-IPA
-          path: package/TalkTimer-V0.6.6.ipa
+          name: TalkTimer-V0.6.7-IPA
+          path: package/TalkTimer-V0.6.7.ipa
           if-no-files-found: error
