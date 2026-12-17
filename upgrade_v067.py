@@ -149,11 +149,13 @@ struct {intent}: AppIntent {{
 
     @MainActor func perform() async throws -> some IntentResult {{
         #if TALK_TIMER_CONTROL_EXTENSION
-        throw NativeControlRoutingErrorV067.wrongProcess
+        try {{ () throws -> Void in
+            throw NativeControlRoutingErrorV067.wrongProcess
+        }}()
         #else
         {call}
-        return .result()
         #endif
+        return .result()
     }}
 }}
 '''
