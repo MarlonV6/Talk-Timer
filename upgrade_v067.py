@@ -96,7 +96,10 @@ targets[name] = {
         }
     }
 }
-
+for target in (app, targets[name]):
+    props = target['info']['properties']
+    props['CFBundleVersion'] = '21'
+    props['CFBundleShortVersionString'] = '0.6.7'
 # Extend without changing any existing app settings, schemes, or bundle ID.
 class ProjectDumper(yaml.SafeDumper):
     pass
